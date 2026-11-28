@@ -3869,6 +3869,9 @@ private fun AudioEffectModeItem(
                 }
             }
         }
+    }
+}
+
 /**
  * Picks the AI model from the provider's own `GET /models` list, searchable since OpenRouter lists
  * hundreds. "Other…" types an ID by hand, and so does a provider with no list to give.
