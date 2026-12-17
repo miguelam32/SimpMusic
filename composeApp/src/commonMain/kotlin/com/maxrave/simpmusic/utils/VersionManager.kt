@@ -29,7 +29,18 @@ object VersionManager {
 
     fun getReleaseTag(): String = releaseTag ?: String()
     /** True when [tag] names a release newer than this build. */
-    fun isBehind(tag: String): Boolean = isNewerRelease(current = getVersionName(), tag = tag)
+    fun isBehind(tag: String): Boolean {
+        // Loved: los releases propios se llaman "auto-N" (N = numero de corrida del workflow).
+        // Se comparan contra el tag con el que se compilo este APK, no contra la version de upstream.
+        val latest = tag.trim()
+        val mine = getReleaseTag()
+        if (latest.startsWith("auto-")) {
+            val latestN = latest.removePrefix("auto-").toIntOrNull()
+            val mineN = if (mine.startsWith("auto-")) mine.removePrefix("auto-").toIntOrNull() else null
+            return if (latestN != null && mineN != null) latestN > mineN else latest != mine
+        }
+        return isNewerRelease(current = getVersionName(), tag = tag)
+    }
 
     private fun removeDevSuffix(versionName: String): String {
         return if (versionName.endsWith("-dev")) {
