@@ -2,8 +2,6 @@ name: Auto-sync upstream and release (Loved <3)
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '0 8 * * 0'
 
 permissions:
   contents: write
