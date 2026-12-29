@@ -39,12 +39,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kyant.backdrop.highlight.Highlight
+import com.maxrave.domain.manager.DataStoreManager.Values.FALSE
 import com.maxrave.domain.manager.DataStoreManager.Values.TRUE
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
 import com.maxrave.simpmusic.extension.hasEyeLight
 import com.maxrave.simpmusic.ui.component.liquidGlass
 import com.maxrave.simpmusic.viewModel.SettingsViewModel
-import kotlinx.coroutines.flow.map
 
 @Composable
 fun HomeQuickToggles(
@@ -52,17 +52,14 @@ fun HomeQuickToggles(
     backdrop: PlatformBackdrop,
     modifier: Modifier = Modifier,
 ) {
-    val lyricsUdpEnabled by remember {
-        viewModel.lyricsUdpEnabled.map { it == TRUE }
-    }.collectAsStateWithLifecycle(initialValue = true)
+    val lyricsUdp by viewModel.lyricsUdpEnabled.collectAsStateWithLifecycle()
+    val vuTcp by viewModel.vuTcpEnabled.collectAsStateWithLifecycle()
+    val eyeLight by viewModel.eyeLightEnabled.collectAsStateWithLifecycle()
 
-    val vuTcpEnabled by remember {
-        viewModel.vuTcpEnabled.map { it == TRUE }
-    }.collectAsStateWithLifecycle(initialValue = false)
-
-    val eyeLightEnabled by remember {
-        viewModel.eyeLightEnabled.map { it == TRUE }
-    }.collectAsStateWithLifecycle(initialValue = false)
+    // El instante en que todavia no se lee lo guardado (null) vale lo de fabrica: solo el X11 prendido.
+    val lyricsUdpEnabled = lyricsUdp != FALSE
+    val vuTcpEnabled = vuTcp == TRUE
+    val eyeLightEnabled = eyeLight == TRUE
 
     val allOff = !lyricsUdpEnabled && !vuTcpEnabled && !eyeLightEnabled
 

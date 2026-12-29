@@ -57,6 +57,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -64,6 +65,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.flow.singleOrNull
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -156,12 +158,15 @@ class SettingsViewModel(
     private var _normalizeVolume: MutableStateFlow<String?> = MutableStateFlow(null)
     val normalizeVolume: StateFlow<String?> = _normalizeVolume
 
-    private var _lyricsUdpEnabled: MutableStateFlow<String?> = MutableStateFlow(null)
-    val lyricsUdpEnabled: StateFlow<String?> = _lyricsUdpEnabled
-    private var _vuTcpEnabled: MutableStateFlow<String?> = MutableStateFlow(null)
-    val vuTcpEnabled: StateFlow<String?> = _vuTcpEnabled
-    private var _eyeLightEnabled: MutableStateFlow<String?> = MutableStateFlow(null)
-    val eyeLightEnabled: StateFlow<String?> = _eyeLightEnabled
+    // MZKXLF-HOOK: no borrar en merge - los botones del inicio leen solos lo guardado. getData() solo
+    // corre al abrir Ajustes, y sin esto se verian apagados aunque esten prendidos.
+    val lyricsUdpEnabled: StateFlow<String?> =
+        dataStoreManager.lyricsUdpEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val vuTcpEnabled: StateFlow<String?> =
+        dataStoreManager.vuTcpEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val eyeLightEnabled: StateFlow<String?> =
+        dataStoreManager.eyeLightEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     private var _skipSilent: MutableStateFlow<String?> = MutableStateFlow(null)
     val skipSilent: StateFlow<String?> = _skipSilent
     private var _savedPlaybackState: MutableStateFlow<String?> = MutableStateFlow(null)
@@ -402,9 +407,6 @@ class SettingsViewModel(
         getPlayerCacheLimit()
         getLoggedIn()
         getNormalizeVolume()
-        getLyricsUdpEnabled()
-        getVuTcpEnabled()
-        getEyeLightEnabled()
         getSkipSilent()
         getSavedPlaybackState()
         getSendBackToGoogle()
@@ -1766,41 +1768,15 @@ class SettingsViewModel(
         }
     }
 
-    fun getLyricsUdpEnabled() {
-        viewModelScope.launch {
-            dataStoreManager.lyricsUdpEnabled.collect { enabled ->
-                _lyricsUdpEnabled.emit(enabled)
-            }
-        }
-    }
-
     fun setLyricsUdpEnabled(enabled: Boolean) {
         viewModelScope.launch {
             dataStoreManager.setLyricsUdpEnabled(enabled)
-            getLyricsUdpEnabled()
-        }
-    }
-
-    fun getVuTcpEnabled() {
-        viewModelScope.launch {
-            dataStoreManager.vuTcpEnabled.collect { enabled ->
-                _vuTcpEnabled.emit(enabled)
-            }
         }
     }
 
     fun setVuTcpEnabled(enabled: Boolean) {
         viewModelScope.launch {
             dataStoreManager.setVuTcpEnabled(enabled)
-            getVuTcpEnabled()
-        }
-    }
-
-    fun getEyeLightEnabled() {
-        viewModelScope.launch {
-            dataStoreManager.eyeLightEnabled.collect { enabled ->
-                _eyeLightEnabled.emit(enabled)
-            }
         }
     }
 
