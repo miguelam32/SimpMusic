@@ -1,9 +1,18 @@
 name: Build Loved <3 (firmado, sin sync)
 
 # Compila dev tal como esta y lo firma con la misma llave de las releases, para instalarlo encima.
-# No trae nada de upstream, no hace push y no publica ninguna release: el APK queda como artefacto.
+# No trae nada de upstream ni hace push.
+#
+# Sin numero, el APK solo queda como artefacto.
+# Con numero (ej. 73), el APK se compila como auto-73 y ademas queda la release en BORRADOR con los
+# cuatro APK. Nadie la ve hasta publicarla a mano: gh release edit auto-73 --draft=false --latest
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Numero de la release nueva (vacio = solo compilar)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -17,6 +26,26 @@ jobs:
           submodules: 'recursive'
           fetch-depth: 0
 
+      # El numero con el que nace la app, para saber si hay una mas nueva (ver VersionManager.isBehind).
+      # Sin numero usa el de la ultima release: asi no ofrece "actualizar" a una mas vieja que esta,
+      # y si avisa cuando salga la siguiente.
+      - name: Update build product flavor
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: |
+          N="$RELEASE"
+          if [ -z "$N" ]; then
+            N=$(git tag --list 'auto-*' | sed 's/^auto-//' | grep -E '^[0-9]+$' | sort -n | tail -1)
+          elif ! [[ "$N" =~ ^[0-9]+$ ]]; then
+            echo "El numero de la release va solo con digitos, por ejemplo 73"; exit 1
+          elif git rev-parse -q --verify "refs/tags/auto-$N" >/dev/null; then
+            echo "Ya existe la release auto-$N"; exit 1
+          fi
+          echo "se compila como auto-${N:?no hay tags auto-*}"
+          echo "" >> ./gradle.properties
+          echo "isFullBuild=false" >> ./gradle.properties
+          echo "releaseTag=auto-$N" >> ./gradle.properties
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -29,16 +58,6 @@ jobs:
           BASE_64_SIGNING_KEY: ${{ secrets.BASE_64_SIGNING_KEY }}
         run: |
           echo "$BASE_64_SIGNING_KEY" | base64 -d > simpmusic.jks
-
-      # El tag de la ultima release publicada: asi la app no ofrece "actualizar" a una mas vieja que esta,
-      # y si avisa cuando salga una nueva (ver VersionManager.isBehind).
-      - name: Update build product flavor
-        run: |
-          LAST=$(git tag --list 'auto-*' | sed 's/^auto-//' | grep -E '^[0-9]+$' | sort -n | tail -1)
-          echo "ultima release: auto-${LAST:?no hay tags auto-*}"
-          echo "" >> ./gradle.properties
-          echo "isFullBuild=false" >> ./gradle.properties
-          echo "releaseTag=auto-$LAST" >> ./gradle.properties
 
       - name: Generate aboutLibraries.json
         run: ./gradlew exportLibraryDefinitions
@@ -56,3 +75,34 @@ jobs:
           name: loved-firmado
           path: androidApp/build/outputs/apk/release/*arm64-v8a*.apk
           if-no-files-found: error
+
+      - name: Upload the four APKs for the release
+        if: inputs.release != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: loved-release
+          path: androidApp/build/outputs/apk/release/SimpMusic-foss-*.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  # Aparte, para que solo este pedacito (que no corre codigo de nadie) pueda escribir en el repo.
+  draft:
+    needs: build
+    if: inputs.release != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: loved-release
+          path: apk
+
+      - name: Leave the release as a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          ls -l apk
+          gh release create "auto-$RELEASE" apk/*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --draft --title "Loved <3 ($RELEASE)" --notes "Borrador: falta revisar el APK y contar que trae."
