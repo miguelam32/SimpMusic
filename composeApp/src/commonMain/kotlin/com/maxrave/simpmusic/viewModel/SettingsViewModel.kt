@@ -160,6 +160,8 @@ class SettingsViewModel(
     val lyricsUdpEnabled: StateFlow<String?> = _lyricsUdpEnabled
     private var _vuTcpEnabled: MutableStateFlow<String?> = MutableStateFlow(null)
     val vuTcpEnabled: StateFlow<String?> = _vuTcpEnabled
+    private var _eyeLightEnabled: MutableStateFlow<String?> = MutableStateFlow(null)
+    val eyeLightEnabled: StateFlow<String?> = _eyeLightEnabled
     private var _skipSilent: MutableStateFlow<String?> = MutableStateFlow(null)
     val skipSilent: StateFlow<String?> = _skipSilent
     private var _savedPlaybackState: MutableStateFlow<String?> = MutableStateFlow(null)
@@ -402,6 +404,7 @@ class SettingsViewModel(
         getNormalizeVolume()
         getLyricsUdpEnabled()
         getVuTcpEnabled()
+        getEyeLightEnabled()
         getSkipSilent()
         getSavedPlaybackState()
         getSendBackToGoogle()
@@ -1790,6 +1793,20 @@ class SettingsViewModel(
         viewModelScope.launch {
             dataStoreManager.setVuTcpEnabled(enabled)
             getVuTcpEnabled()
+        }
+    }
+
+    fun getEyeLightEnabled() {
+        viewModelScope.launch {
+            dataStoreManager.eyeLightEnabled.collect { enabled ->
+                _eyeLightEnabled.emit(enabled)
+            }
+        }
+    }
+
+    fun setEyeLightEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            dataStoreManager.setEyeLightEnabled(enabled)
         }
     }
 
